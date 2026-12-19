@@ -550,6 +550,11 @@
             font-weight: 700;
             transition: background .15s, transform .15s;
         }
+
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: .58;
+        }
         
         .btn:active {
             transform: translateY(1px);
@@ -1451,7 +1456,7 @@
                     const button = $("#pushToggle");
                     if (!button) return;
                     const supported = pushAvailable();
-                    const configured = VAPID_PUBLIC_KEY !== "BChq7m2JuqNn35zQd5uMWv1ua_RgY0ZVsnf1nQCXFA0ZB4AhTsaZvSaxCPsKpPlspLwN7KzmR_kJoKfVoNJzA7g";
+                    const configured = hasVapidPublicKey();
                     button.disabled = !supported || !configured || !currentUser;
                     button.textContent = pushEnabled ? "Turn off on this device" : "Enable notifications";
                     button.dataset.tooltip = pushEnabled ? "Stop daily push notifications on this device" : "Allow daily push notifications on this device";
@@ -1472,6 +1477,15 @@
                     const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
                     const raw = atob(base64);
                     return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+                }
+
+                function hasVapidPublicKey() {
+                    try {
+                        const key = decodeVapidKey(VAPID_PUBLIC_KEY);
+                        return key.length === 65 && key[0] === 4;
+                    } catch {
+                        return false;
+                    }
                 }
 
                 async function refreshPushStatus() {
@@ -1516,7 +1530,7 @@
                             pushEnabled = false;
                         } else {
                             if (!pushAvailable()) throw new Error("Push notifications require HTTPS and a browser that supports web push.");
-                            if (VAPID_PUBLIC_KEY === "BChq7m2JuqNn35zQd5uMWv1ua_RgY0ZVsnf1nQCXFA0ZB4AhTsaZvSaxCPsKpPlspLwN7KzmR_kJoKfVoNJzA7g") throw new Error("Configure the VAPID public key in the app before enabling push.");
+                            if (!hasVapidPublicKey()) throw new Error("Configure a valid VAPID public key in the app before enabling push.");
                             const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
                             if (permission !== "granted") throw new Error("Notification permission was not granted.");
                             pushRegistration = await navigator.serviceWorker.register("./sw.js");
