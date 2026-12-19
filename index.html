@@ -662,7 +662,7 @@
             transform: translate(-50%, 0);
             opacity: 1;
         }
-
+        
         .tooltip-bubble {
             position: fixed;
             z-index: 20;
@@ -682,12 +682,12 @@
             transform: translate(-50%, calc(-100% - 8px));
             transition: opacity .12s ease;
         }
-
+        
         .tooltip-bubble.visible {
             visibility: visible;
             opacity: 1;
         }
-
+        
         .tooltip-bubble.below {
             transform: translate(-50%, 8px);
         }
@@ -919,7 +919,7 @@
                     <div class="profiles" id="profilesList"></div>
                     <button type="button" class="btn btn-subtle add-profile" id="showProfileForm">＋ &nbsp;Add a cat</button>
                     <form class="profile-form" id="profileForm">
-                        <div class="field-wrap"><label class="field-label" for="catName">Name</label><input class="field" id="catName" maxlength="40" placeholder="Mochi" required></div>
+                        <div class="field-wrap"><label class="field-label" for="catName">Name</label><input class="field" id="catName" maxlength="40" placeholder="Wasabi" required></div>
                         <div class="field-wrap"><label class="field-label" for="catWeight">Weight (lbs)</label><input class="field" id="catWeight" type="number" min="0.1" max="200" step="any" placeholder="10" required></div>
                         <button class="btn btn-primary" type="submit" id="saveProfile">Save</button>
                     </form>
@@ -984,34 +984,40 @@
                     clearTimeout(toastTimer);
                     toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
                 }
+
                 function installTooltips() {
                     const controls = $$("button, input, select, textarea, [role='tab']");
                     for (const control of controls) {
-                      if (control.dataset.tooltip) continue;
-                      const label = control.labels?.[0]?.textContent?.trim();
-                      const tooltip = control.getAttribute("title") || control.getAttribute("aria-label") || label || control.getAttribute("placeholder") || control.textContent.trim();
-                      if (tooltip) control.dataset.tooltip = tooltip.replace(/\s+/g, " ");
-                      control.removeAttribute("title");
+                        if (control.dataset.tooltip) continue;
+                        const label = control.labels ? .[0] ? .textContent ? .trim();
+                        const tooltip = control.getAttribute("title") || control.getAttribute("aria-label") || label || control.getAttribute("placeholder") || control.textContent.trim();
+                        if (tooltip) control.dataset.tooltip = tooltip.replace(/\s+/g, " ");
+                        control.removeAttribute("title");
                     }
                 }
+
                 function showTooltip(control) {
                     const tooltip = $("#interactiveTooltip");
-                    if (!control?.dataset.tooltip) return;
+                    if (!control ? .dataset.tooltip) return;
                     tooltip.textContent = control.dataset.tooltip;
                     tooltip.setAttribute("aria-hidden", "false");
                     tooltip.classList.remove("below");
                     tooltip.classList.add("visible");
                     control.setAttribute("aria-describedby", "interactiveTooltip");
                     const rect = control.getBoundingClientRect();
-                    const { width, height } = tooltip.getBoundingClientRect();
+                    const {
+                        width,
+                        height
+                    } = tooltip.getBoundingClientRect();
                     const centerX = Math.min(Math.max(rect.left + rect.width / 2, width / 2 + 12), innerWidth - width / 2 - 12);
                     const showBelow = rect.top < height + 16;
                     tooltip.style.left = `${centerX}px`;
                     tooltip.style.top = `${showBelow ? rect.bottom : rect.top}px`;
                     tooltip.classList.toggle("below", showBelow);
                 }
+
                 function hideTooltip(control) {
-                    if (control?.getAttribute("aria-describedby") === "interactiveTooltip") control.removeAttribute("aria-describedby");
+                    if (control ? .getAttribute("aria-describedby") === "interactiveTooltip") control.removeAttribute("aria-describedby");
                     const tooltip = $("#interactiveTooltip");
                     tooltip.classList.remove("visible", "below");
                     tooltip.setAttribute("aria-hidden", "true");
