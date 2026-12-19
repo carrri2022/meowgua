@@ -39,18 +39,18 @@
             color: var(--ink);
             min-width: 320px;
         }
-
+        
         [hidden] {
             display: none !important;
         }
-
+        
         .auth-screen {
             min-height: 100vh;
             display: grid;
             place-items: center;
             padding: 24px 16px;
         }
-
+        
         .auth-card {
             width: min(100%, 410px);
             padding: 32px;
@@ -59,26 +59,26 @@
             border-radius: 18px;
             box-shadow: var(--shadow);
         }
-
+        
         .auth-brand {
             display: flex;
             align-items: center;
             gap: 11px;
             margin-bottom: 27px;
         }
-
+        
         .auth-card h1 {
             font-size: 25px;
             margin-bottom: 7px;
         }
-
+        
         .auth-intro {
             color: var(--muted);
             font-size: 13px;
             line-height: 1.55;
             margin-bottom: 22px;
         }
-
+        
         .auth-tabs {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -88,7 +88,7 @@
             border-radius: 10px;
             background: #f0f2ef;
         }
-
+        
         .auth-tabs button {
             padding: 9px;
             border: 0;
@@ -98,18 +98,18 @@
             font-size: 12px;
             font-weight: 700;
         }
-
+        
         .auth-tabs button.active {
             background: white;
             color: var(--ink);
             box-shadow: 0 1px 5px #26332612;
         }
-
+        
         .auth-form {
             display: grid;
             gap: 14px;
         }
-
+        
         .auth-message {
             display: none;
             margin: 0 0 16px;
@@ -121,17 +121,17 @@
             font-size: 12px;
             line-height: 1.45;
         }
-
+        
         .auth-message.visible {
             display: block;
         }
-
+        
         .auth-message.success {
             border-color: #cee3d1;
             background: var(--green-soft);
             color: var(--green-dark);
         }
-
+        
         .auth-footnote {
             margin: 19px 0 0;
             color: var(--muted);
@@ -161,7 +161,7 @@
             justify-content: space-between;
             margin-bottom: 30px;
         }
-
+        
         .account-controls {
             display: flex;
             align-items: center;
@@ -169,7 +169,7 @@
             gap: 12px;
             min-width: 0;
         }
-
+        
         .account-email {
             max-width: 190px;
             overflow: hidden;
@@ -179,17 +179,17 @@
             font-size: 12px;
             font-weight: 600;
         }
-
+        
         .save-indicator {
             color: var(--muted);
             white-space: nowrap;
             font-size: 11px;
         }
-
+        
         .save-indicator.failed {
             color: var(--red);
         }
-
+        
         .logout-button {
             border: 1px solid var(--line);
             border-radius: 8px;
@@ -199,7 +199,7 @@
             font-size: 11px;
             font-weight: 700;
         }
-
+        
         .logout-button:hover {
             background: #f1f3f0;
             color: var(--ink);
@@ -783,6 +783,15 @@
             line-height: 1.5;
         }
         
+        .notification-controls {
+            display: grid;
+            gap: 12px;
+        }
+        
+        .notification-controls .small-note {
+            margin: 0;
+        }
+        
         .toast {
             position: fixed;
             left: 50%;
@@ -1125,6 +1134,23 @@
                 <section class="card panel">
                     <div class="panel-head">
                         <div>
+                            <h2>Daily water reminder</h2>
+                            <div class="panel-hint" style="margin-top:4px">A daily on-track check-in</div>
+                        </div>
+                    </div>
+                    <div class="notification-controls">
+                        <div class="field-wrap">
+                            <label class="field-label" for="reminderTime">Notification time</label>
+                            <input class="field" id="reminderTime" type="time" value="20:00" data-tooltip="Choose the time of day for your water check-in">
+                        </div>
+                        <button type="button" class="btn btn-subtle" id="pushToggle" data-tooltip="Allow push notifications on this device">Enable notifications</button>
+                        <p class="small-note" id="pushStatus">Push reminders need notification permission and a secure HTTPS website.</p>
+                    </div>
+                </section>
+
+                <section class="card panel">
+                    <div class="panel-head">
+                        <div>
                             <h2>Bowl history</h2>
                             <div class="panel-hint" style="margin-top:4px">Recently completed refills</div>
                         </div>
@@ -1143,13 +1169,18 @@
                 const STORAGE_KEY = "little-sips-water-tracker-v1";
                 const SUPABASE_URL = "https://teecfopzbpoqjlxdydno.supabase.co";
                 const SUPABASE_ANON_KEY = "sb_publishable_y3fyvnDeHDKlyGpObT-V9g_7zpFutWd";
+                const VAPID_PUBLIC_KEY = "BChq7m2JuqNn35zQd5uMWv1ua_RgY0ZVsnf1nQCXFA0ZB4AhTsaZvSaxCPsKpPlspLwN7KzmR_kJoKfVoNJzA7g";
                 const supabaseClient = window.supabase && window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
                 const ML_PER_OZ = 29.5735295625;
                 const state = {
                     cats: [],
                     bowls: [],
                     activeBowl: null,
-                    unit: "oz"
+                    unit: "oz",
+                    notifications: {
+                        time: "20:00",
+                        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+                    }
                 };
                 let chart = null;
                 let chartRange = "daily";
@@ -1161,6 +1192,9 @@
                 let loadingUserId = null;
                 let loadingUserPromise = null;
                 let authMode = "login";
+                let pushSubscription = null;
+                let pushRegistration = null;
+                let pushEnabled = false;
 
                 const $ = (selector) => document.querySelector(selector);
                 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -1221,7 +1255,10 @@
                         Promise.resolve().then(() => handleAuthSession(session));
                     });
                     try {
-                        const { data, error } = await supabaseClient.auth.getSession();
+                        const {
+                            data,
+                            error
+                        } = await supabaseClient.auth.getSession();
                         if (error) throw error;
                         await handleAuthSession(data.session);
                     } catch (error) {
@@ -1243,11 +1280,23 @@
                     const password = $("#authPassword").value;
                     try {
                         if (authMode === "login") {
-                            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                            const {
+                                data,
+                                error
+                            } = await supabaseClient.auth.signInWithPassword({
+                                email,
+                                password
+                            });
                             if (error) throw error;
                             await handleAuthSession(data.session);
                         } else {
-                            const { data, error } = await supabaseClient.auth.signUp({ email, password });
+                            const {
+                                data,
+                                error
+                            } = await supabaseClient.auth.signUp({
+                                email,
+                                password
+                            });
                             if (error) throw error;
                             if (data.session) {
                                 await handleAuthSession(data.session);
@@ -1269,7 +1318,20 @@
                     button.disabled = true;
                     try {
                         await saveQueue;
-                        const { error } = await supabaseClient.auth.signOut();
+                        if (pushEnabled && pushSubscription && currentUser) {
+                            const {
+                                error: subscriptionError
+                            } = await supabaseClient
+                                .from("water_notification_subscriptions")
+                                .delete()
+                                .eq("user_id", currentUser.id)
+                                .eq("endpoint", pushSubscription.endpoint);
+                            if (subscriptionError) throw subscriptionError;
+                            pushEnabled = false;
+                        }
+                        const {
+                            error
+                        } = await supabaseClient.auth.signOut();
                         if (error) throw error;
                         await handleAuthSession(null);
                     } catch (error) {
@@ -1322,6 +1384,10 @@
                     state.bowls = [];
                     state.activeBowl = null;
                     state.unit = "oz";
+                    state.notifications = {
+                        time: "20:00",
+                        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+                    };
                 }
 
                 function applyStateData(parsed) {
@@ -1332,6 +1398,11 @@
                     state.bowls = parsed.bowls.filter((bowl) => bowl && typeof bowl.id === "string" && Number.isFinite(bowl.pouredMl) && Number.isFinite(bowl.leftoverMl) && Number.isFinite(bowl.startMs) && Number.isFinite(bowl.endMs) && bowl.endMs >= bowl.startMs);
                     state.activeBowl = parsed.activeBowl && typeof parsed.activeBowl.id === "string" && Number.isFinite(parsed.activeBowl.pouredMl) && Number.isFinite(parsed.activeBowl.startMs) ? parsed.activeBowl : null;
                     state.unit = parsed.unit === "mL" ? "mL" : "oz";
+                    const notifications = parsed.notifications && typeof parsed.notifications === "object" ? parsed.notifications : {};
+                    state.notifications = {
+                        time: typeof notifications.time === "string" && /^\d{2}:\d{2}$/.test(notifications.time) ? notifications.time : "20:00",
+                        timeZone: typeof notifications.timeZone === "string" ? notifications.timeZone : (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC")
+                    };
                 }
 
                 function setSaveStatus(status) {
@@ -1348,9 +1419,16 @@
                     setSaveStatus("Saving...");
                     const save = saveQueue.catch(() => false).then(async() => {
                         if (!currentUser || currentUser.id !== userId) return false;
-                        const { error } = await supabaseClient
+                        const {
+                            error
+                        } = await supabaseClient
                             .from("user_trackers")
-                            .upsert({ user_id: userId, data: snapshot }, { onConflict: "user_id" });
+                            .upsert({
+                                user_id: userId,
+                                data: snapshot
+                            }, {
+                                onConflict: "user_id"
+                            });
                         if (error) throw error;
                         if (currentUser && currentUser.id === userId && revision === saveRevision) setSaveStatus("Saved");
                         return true;
@@ -1365,8 +1443,124 @@
                     return save;
                 }
 
+                function pushAvailable() {
+                    return window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+                }
+
+                function updatePushUI() {
+                    const button = $("#pushToggle");
+                    if (!button) return;
+                    const supported = pushAvailable();
+                    const configured = VAPID_PUBLIC_KEY !== "BChq7m2JuqNn35zQd5uMWv1ua_RgY0ZVsnf1nQCXFA0ZB4AhTsaZvSaxCPsKpPlspLwN7KzmR_kJoKfVoNJzA7g";
+                    button.disabled = !supported || !configured || !currentUser;
+                    button.textContent = pushEnabled ? "Turn off on this device" : "Enable notifications";
+                    button.dataset.tooltip = pushEnabled ? "Stop daily push notifications on this device" : "Allow daily push notifications on this device";
+                    const status = $("#pushStatus");
+                    if (!supported) {
+                        status.textContent = "Push reminders require a secure HTTPS website. They cannot run from a file URL.";
+                    } else if (!configured) {
+                        status.textContent = "Push setup needs a VAPID public key configured in the app and matching server secrets.";
+                    } else if (pushEnabled) {
+                        status.textContent = `Daily push reminders are on for this device (${state.notifications.timeZone}).`;
+                    } else {
+                        status.textContent = "Choose a time, then enable notifications on this device.";
+                    }
+                }
+
+                function decodeVapidKey(value) {
+                    const padding = "=".repeat((4 - value.length % 4) % 4);
+                    const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+                    const raw = atob(base64);
+                    return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+                }
+
+                async function refreshPushStatus() {
+                    pushRegistration = null;
+                    pushSubscription = null;
+                    pushEnabled = false;
+                    if (!pushAvailable() || !currentUser) {
+                        updatePushUI();
+                        return;
+                    }
+                    pushRegistration = await navigator.serviceWorker.getRegistration();
+                    pushSubscription = pushRegistration ? await pushRegistration.pushManager.getSubscription() : null;
+                    if (pushSubscription) {
+                        const {
+                            data,
+                            error
+                        } = await supabaseClient
+                            .from("water_notification_subscriptions")
+                            .select("endpoint")
+                            .eq("user_id", currentUser.id)
+                            .eq("endpoint", pushSubscription.endpoint)
+                            .maybeSingle();
+                        if (error) throw error;
+                        pushEnabled = Boolean(data);
+                    }
+                    updatePushUI();
+                }
+
+                async function togglePushNotifications() {
+                    const button = $("#pushToggle");
+                    button.disabled = true;
+                    try {
+                        if (pushEnabled && pushSubscription) {
+                            const {
+                                error
+                            } = await supabaseClient
+                                .from("water_notification_subscriptions")
+                                .delete()
+                                .eq("user_id", currentUser.id)
+                                .eq("endpoint", pushSubscription.endpoint);
+                            if (error) throw error;
+                            pushEnabled = false;
+                        } else {
+                            if (!pushAvailable()) throw new Error("Push notifications require HTTPS and a browser that supports web push.");
+                            if (VAPID_PUBLIC_KEY === "BChq7m2JuqNn35zQd5uMWv1ua_RgY0ZVsnf1nQCXFA0ZB4AhTsaZvSaxCPsKpPlspLwN7KzmR_kJoKfVoNJzA7g") throw new Error("Configure the VAPID public key in the app before enabling push.");
+                            const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+                            if (permission !== "granted") throw new Error("Notification permission was not granted.");
+                            pushRegistration = await navigator.serviceWorker.register("./sw.js");
+                            await navigator.serviceWorker.ready;
+                            pushSubscription = await pushRegistration.pushManager.getSubscription();
+                            if (!pushSubscription) {
+                                pushSubscription = await pushRegistration.pushManager.subscribe({
+                                    userVisibleOnly: true,
+                                    applicationServerKey: decodeVapidKey(VAPID_PUBLIC_KEY)
+                                });
+                            }
+                            const keys = pushSubscription.toJSON().keys;
+                            if (!keys || !keys.p256dh || !keys.auth) throw new Error("The browser did not provide the required push subscription keys.");
+                            const {
+                                error
+                            } = await supabaseClient
+                                .from("water_notification_subscriptions")
+                                .upsert({
+                                    endpoint: pushSubscription.endpoint,
+                                    user_id: currentUser.id,
+                                    p256dh: keys.p256dh,
+                                    auth: keys.auth
+                                }, {
+                                    onConflict: "endpoint"
+                                });
+                            if (error) throw error;
+                            pushEnabled = true;
+                        }
+                        updatePushUI();
+                        showToast(pushEnabled ? "Daily push reminders are enabled." : "Daily push reminders are off on this device.");
+                    } catch (error) {
+                        updatePushUI();
+                        showToast(`Could not update push notifications: ${error.message}`, true);
+                    } finally {
+                        button.disabled = false;
+                        updatePushUI();
+                    }
+                }
+
                 async function loadUserState(user) {
-                    const { data: row, error } = await supabaseClient
+                    const {
+                        data: row,
+                        error
+                    } = await supabaseClient
                         .from("user_trackers")
                         .select("data")
                         .eq("user_id", user.id)
@@ -1375,14 +1569,41 @@
 
                     if (row) {
                         applyStateData(row.data);
+                        const savedNotifications = row.data.notifications;
+                        if (!savedNotifications ||
+                            typeof savedNotifications.time !== "string" ||
+                            !/^\d{2}:\d{2}$/.test(savedNotifications.time) ||
+                            typeof savedNotifications.timeZone !== "string"
+                        ) {
+                            const {
+                                error: settingsError
+                            } = await supabaseClient
+                                .from("user_trackers")
+                                .upsert({
+                                    user_id: user.id,
+                                    data: {...row.data,
+                                        notifications: state.notifications
+                                    }
+                                }, {
+                                    onConflict: "user_id"
+                                });
+                            if (settingsError) throw settingsError;
+                        }
                         localStorage.removeItem(STORAGE_KEY);
                     } else {
                         resetState();
                         const legacyData = localStorage.getItem(STORAGE_KEY);
                         if (legacyData) applyStateData(JSON.parse(legacyData));
-                        const { error: insertError } = await supabaseClient
+                        const {
+                            error: insertError
+                        } = await supabaseClient
                             .from("user_trackers")
-                            .upsert({ user_id: user.id, data: state }, { onConflict: "user_id" });
+                            .upsert({
+                                user_id: user.id,
+                                data: state
+                            }, {
+                                onConflict: "user_id"
+                            });
                         if (insertError) throw insertError;
                         localStorage.removeItem(STORAGE_KEY);
                     }
@@ -1393,6 +1614,7 @@
                     $("#authScreen").hidden = true;
                     $("#trackerApp").hidden = false;
                     render();
+                    refreshPushStatus().catch((error) => showToast(`Could not check notification setup: ${error.message}`, true));
                 }
 
                 async function handleAuthSession(session) {
@@ -1641,8 +1863,10 @@
         renderProfiles();
         renderActiveBowl();
         renderHistory();
+        $("#reminderTime").value = state.notifications.time;
         renderChart();
         installTooltips();
+        updatePushUI();
       }
       function resetProfileForm() {
         $("#profileForm").reset();
@@ -1762,6 +1986,16 @@
       $("#signupMode").addEventListener("click", () => setAuthMode("signup"));
       $("#authForm").addEventListener("submit", submitAuth);
       $("#logoutButton").addEventListener("click", logOut);
+      $("#pushToggle").addEventListener("click", togglePushNotifications);
+      $("#reminderTime").addEventListener("change", async() => {
+        const time = $("#reminderTime").value;
+        if (!/^\d{2}:\d{2}$/.test(time)) return;
+        state.notifications.time = time;
+        state.notifications.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+        const saved = await saveState();
+        updatePushUI();
+        if (saved) showToast("Daily reminder time saved.");
+      });
       setAuthMode("login");
       installTooltips();
       initializeAuth();
