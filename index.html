@@ -1,0 +1,1320 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f4">
+    <title>MeowGua · Cat water tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <style>
+         :root {
+            color-scheme: light;
+            --ink: #202820;
+            --muted: #788078;
+            --line: #e8ebe5;
+            --paper: #fff;
+            --canvas: #f6f7f4;
+            --green: #346d52;
+            --green-dark: #285840;
+            --green-soft: #eaf3ec;
+            --red: #c24f47;
+            --red-soft: #fff0ed;
+            --yellow: #f3bf60;
+            --shadow: 0 8px 28px rgba(37, 54, 41, .045);
+            font-family: "DM Sans", sans-serif;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            background: var(--canvas);
+            color: var(--ink);
+            min-width: 320px;
+        }
+        
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+        
+        button {
+            cursor: pointer;
+        }
+        
+        .app {
+            max-width: 1160px;
+            margin: auto;
+            padding: 26px 34px 56px;
+        }
+        
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+        
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .brand-mark {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            background: #e7f0e7;
+            color: var(--green);
+        }
+        
+        .brand-mark svg {
+            width: 24px;
+            height: 24px;
+        }
+        
+        .brand-name {
+            font: 800 17px Manrope, sans-serif;
+            letter-spacing: -.5px;
+        }
+        
+        .brand-sub {
+            margin-top: 1px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+        
+        .unit-switch {
+            display: inline-flex;
+            gap: 3px;
+            padding: 4px;
+            background: #ecefea;
+            border-radius: 11px;
+        }
+        
+        .unit-switch button {
+            border: 0;
+            color: #788078;
+            background: transparent;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        
+        .unit-switch button.active {
+            background: white;
+            color: var(--ink);
+            box-shadow: 0 1px 5px #26332612;
+        }
+        
+        .welcome {
+            margin: 0 0 24px;
+        }
+        
+        h1,
+        h2,
+        h3,
+        p {
+            margin-top: 0;
+        }
+        
+        h1 {
+            margin-bottom: 7px;
+            font: 800 clamp(25px, 3vw, 33px) Manrope, sans-serif;
+            letter-spacing: -1.2px;
+        }
+        
+        .welcome p {
+            margin-bottom: 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        
+        .overview {
+            display: grid;
+            grid-template-columns: 1.18fr .82fr;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        
+        .card {
+            background: var(--paper);
+            border: 1px solid #edf0ea;
+            border-radius: 17px;
+            box-shadow: var(--shadow);
+        }
+        
+        .summary {
+            min-height: 180px;
+            padding: 23px 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .summary:after {
+            content: "";
+            position: absolute;
+            width: 190px;
+            height: 190px;
+            right: -52px;
+            bottom: -96px;
+            border: 1px solid #e8f0e9;
+            border-radius: 50%;
+            box-shadow: 0 0 0 22px #f6faf6, 0 0 0 44px #fbfcfa;
+            pointer-events: none;
+        }
+        
+        .eyebrow {
+            color: var(--muted);
+            font-weight: 700;
+            letter-spacing: .8px;
+            font-size: 10px;
+            text-transform: uppercase;
+        }
+        
+        .stat-row {
+            display: flex;
+            align-items: end;
+            gap: 13px;
+            z-index: 1;
+        }
+        
+        .stat-number {
+            font: 800 42px/1 Manrope, sans-serif;
+            letter-spacing: -2px;
+        }
+        
+        .stat-unit {
+            padding-bottom: 4px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            width: fit-content;
+            padding: 7px 10px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        
+        .status-pill.good {
+            color: var(--green);
+            background: var(--green-soft);
+        }
+        
+        .status-pill.low {
+            color: var(--red);
+            background: var(--red-soft);
+        }
+        
+        .status-pill.neutral {
+            color: #6a736a;
+            background: #f0f2ef;
+        }
+        
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        
+        .summary.good .stat-number {
+            color: var(--green);
+        }
+        
+        .summary.low .stat-number {
+            color: var(--red);
+        }
+        
+        .target-card {
+            padding: 22px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .target-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .target-icon {
+            width: 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            color: var(--green);
+            background: var(--green-soft);
+            border-radius: 11px;
+            font-size: 17px;
+        }
+        
+        .target-num {
+            margin: 13px 0 3px;
+            font: 800 30px Manrope, sans-serif;
+            letter-spacing: -.7px;
+        }
+        
+        .target-note {
+            color: var(--muted);
+            font-size: 12px;
+        }
+        
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.65fr) minmax(285px, .9fr);
+            gap: 18px;
+            align-items: start;
+        }
+        
+        .main-column,
+        .side-column {
+            display: grid;
+            gap: 18px;
+            min-width: 0;
+        }
+        
+        .panel {
+            padding: 22px 23px;
+        }
+        
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 17px;
+        }
+        
+        .panel-head h2 {
+            margin: 0;
+            font: 750 16px Manrope, sans-serif;
+            letter-spacing: -.35px;
+        }
+        
+        .panel-hint {
+            color: var(--muted);
+            font-size: 11px;
+        }
+        
+        .chart-tabs {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            border: 1px solid var(--line);
+            padding: 3px;
+            border-radius: 9px;
+        }
+        
+        .chart-tabs button {
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            border-radius: 6px;
+            padding: 6px 9px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .chart-tabs button.active {
+            background: #edf3ee;
+            color: var(--green);
+        }
+        
+        .chart-wrap {
+            height: 242px;
+            position: relative;
+        }
+        
+        .chart-caption {
+            margin: 12px 0 0;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+        
+        .legend {
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+        }
+        
+        .legend-mark {
+            width: 9px;
+            height: 9px;
+            border-radius: 3px;
+            background: var(--green);
+        }
+        
+        .legend-mark.target {
+            width: 16px;
+            height: 0;
+            border-top: 2px dashed #91a293;
+            border-radius: 0;
+            background: none;
+        }
+        
+        .field-label {
+            display: block;
+            color: #596259;
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 7px;
+        }
+        
+        .field {
+            width: 100%;
+            min-width: 0;
+            border: 1px solid #e1e6df;
+            border-radius: 9px;
+            background: #fff;
+            padding: 10px 11px;
+            color: var(--ink);
+            outline: none;
+            font-size: 13px;
+        }
+        
+        .field:focus {
+            border-color: #83a28c;
+            box-shadow: 0 0 0 3px #e8f0e9;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        .full {
+            grid-column: 1 / -1;
+        }
+        
+        .field-wrap {
+            min-width: 0;
+        }
+        
+        .btn {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 7px;
+            border: 0;
+            border-radius: 9px;
+            padding: 10px 13px;
+            font-size: 12px;
+            font-weight: 700;
+            transition: background .15s, transform .15s;
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .btn-primary {
+            background: var(--green);
+            color: #fff;
+        }
+        
+        .btn-primary:hover {
+            background: var(--green-dark);
+        }
+        
+        .btn-subtle {
+            color: var(--green);
+            background: var(--green-soft);
+        }
+        
+        .btn-subtle:hover {
+            background: #dcebdd;
+        }
+        
+        .btn-quiet {
+            color: #687168;
+            background: #f1f3f0;
+        }
+        
+        .btn-danger {
+            color: var(--red);
+            background: var(--red-soft);
+        }
+        
+        .btn-block {
+            width: 100%;
+            margin-top: 14px;
+        }
+        
+        .bowl-card {
+            border: 1px solid #e9eee8;
+            background: #f8faf7;
+            border-radius: 12px;
+            padding: 13px;
+            margin: 15px 0 0;
+        }
+        
+        .bowl-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        
+        .bowl-card strong {
+            font-size: 13px;
+        }
+        
+        .bowl-card p {
+            color: var(--muted);
+            font-size: 11px;
+            margin: 0;
+        }
+        
+        .finish-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin-top: 13px;
+        }
+        
+        .finish-grid .field-label {
+            margin-bottom: 5px;
+        }
+        
+        .profiles {
+            display: grid;
+            gap: 9px;
+        }
+        
+        .profile-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 12px;
+            border: 1px solid #edf0ea;
+            border-radius: 11px;
+        }
+        
+        .profile-main {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        
+        .avatar {
+            width: 34px;
+            height: 34px;
+            flex: 0 0 34px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            background: #f9f0e2;
+            font-size: 17px;
+        }
+        
+        .profile-name {
+            font-size: 12px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+        
+        .profile-weight {
+            margin-top: 2px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+        
+        .row-actions {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .icon-btn {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            display: grid;
+            place-items: center;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #7d867d;
+        }
+        
+        .icon-btn:hover {
+            background: #f0f2ef;
+            color: var(--ink);
+        }
+        
+        .icon-btn.delete:hover {
+            background: var(--red-soft);
+            color: var(--red);
+        }
+        
+        .icon-btn svg {
+            width: 15px;
+            height: 15px;
+        }
+        
+        .add-profile {
+            margin-top: 11px;
+            width: 100%;
+        }
+        
+        .profile-form {
+            display: none;
+            grid-template-columns: 1fr .75fr auto;
+            gap: 8px;
+            margin-top: 11px;
+            align-items: end;
+        }
+        
+        .profile-form.visible {
+            display: grid;
+        }
+        
+        .empty-state {
+            color: var(--muted);
+            font-size: 12px;
+            text-align: center;
+            padding: 17px 8px;
+            border: 1px dashed #e2e8e1;
+            border-radius: 10px;
+        }
+        
+        .history-list {
+            display: grid;
+            gap: 0;
+        }
+        
+        .history-item {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f2ef;
+        }
+        
+        .history-item:last-child {
+            border-bottom: 0;
+            padding-bottom: 2px;
+        }
+        
+        .history-date {
+            font-size: 11px;
+            font-weight: 700;
+        }
+        
+        .history-sub {
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+        
+        .history-amount {
+            white-space: nowrap;
+            text-align: right;
+            font: 700 12px Manrope, sans-serif;
+        }
+        
+        .history-days {
+            color: var(--muted);
+            font-size: 10px;
+            text-align: right;
+            margin-top: 3px;
+        }
+        
+        .history-delete {
+            width: 27px;
+            height: 27px;
+        }
+        
+        .small-note {
+            margin: 12px 0 0;
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.5;
+        }
+        
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translate(-50%, 15px);
+            opacity: 0;
+            pointer-events: none;
+            background: #26352a;
+            color: white;
+            padding: 11px 15px;
+            border-radius: 10px;
+            font-size: 12px;
+            box-shadow: 0 8px 25px #18241830;
+            transition: .2s;
+            z-index: 10;
+            max-width: calc(100vw - 28px);
+        }
+        
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+        
+        .toast.error {
+            background: #963f39;
+        }
+        
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        
+        @media (max-width: 760px) {
+            .app {
+                padding: 19px 16px 38px;
+            }
+            .topbar {
+                margin-bottom: 26px;
+            }
+            .overview {
+                gap: 10px;
+            }
+            .summary,
+            .target-card {
+                padding: 18px;
+            }
+            .layout {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 14px;
+            }
+            .side-column {
+                grid-template-columns: 1fr 1fr;
+                align-items: start;
+            }
+            .panel {
+                padding: 19px;
+            }
+            .chart-wrap {
+                height: 225px;
+            }
+        }
+        
+        @media (max-width: 520px) {
+            .app {
+                padding: 16px 13px 32px;
+            }
+            .brand-mark {
+                width: 38px;
+                height: 38px;
+            }
+            .brand-sub {
+                font-size: 10px;
+            }
+            .overview {
+                grid-template-columns: 1fr 1fr;
+            }
+            .summary {
+                min-height: 157px;
+                padding: 16px;
+            }
+            .target-card {
+                padding: 16px;
+            }
+            .stat-number {
+                font-size: 34px;
+            }
+            .stat-unit {
+                font-size: 12px;
+            }
+            .target-num {
+                font-size: 24px;
+            }
+            .target-note {
+                font-size: 10px;
+            }
+            .panel {
+                padding: 17px 15px;
+            }
+            .panel-head {
+                align-items: flex-start;
+            }
+            .chart-tabs button {
+                padding: 6px 7px;
+                font-size: 10px;
+            }
+            .chart-wrap {
+                height: 207px;
+            }
+            .side-column {
+                grid-template-columns: 1fr;
+            }
+            .profile-form {
+                grid-template-columns: 1fr 1fr;
+            }
+            .profile-form .btn {
+                grid-column: 1 / -1;
+            }
+            .history-item {
+                grid-template-columns: 1fr auto 25px;
+                gap: 7px;
+            }
+            .form-grid {
+                gap: 10px;
+            }
+        }
+        
+        @media (max-width: 370px) {
+            .summary,
+            .target-card {
+                padding: 13px;
+            }
+            .stat-number {
+                font-size: 30px;
+            }
+            .target-num {
+                font-size: 21px;
+            }
+            .unit-switch button {
+                padding: 7px 9px;
+            }
+            .chart-tabs button {
+                padding: 6px 5px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app">
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 10.1 5.7 5.7a1 1 0 0 1 1.8-.8l2.2 3.2a8.6 8.6 0 0 1 4.6 0l2.2-3.2a1 1 0 0 1 1.8.8l-1.5 4.4a6.1 6.1 0 1 1-9.6 0Z"/><path d="M9.3 13.4h.1m5.2 0h.1M10 16.3c1.3.8 2.7.8 4 0"/></svg>
+                </div>
+                <div>
+                    <div class="brand-name">meowGua</div>
+                    <div class="brand-sub">a gentle hydration tracker</div>
+                </div>
+            </div>
+            <div class="unit-switch" role="group" aria-label="Water measurement unit">
+                <button type="button" data-unit="oz">oz</button>
+                <button type="button" data-unit="mL">mL</button>
+            </div>
+        </header>
+
+        <section class="welcome">
+            <h1>Good hydration, one sip at a time.</h1>
+            <p>Keep an eye on how much water your little crew is drinking.</p>
+        </section>
+
+        <section class="overview" aria-label="Hydration overview">
+            <article class="card summary neutral" id="summaryCard">
+                <div class="eyebrow">Latest daily average</div>
+                <div class="stat-row">
+                    <div class="stat-number" id="averageValue">—</div>
+                    <div class="stat-unit" id="averageUnit">oz / day</div>
+                </div>
+                <div class="status-pill neutral" id="statusPill"><span class="status-dot"></span><span id="statusText">Finish a bowl to see your progress</span></div>
+            </article>
+            <article class="card target-card">
+                <div class="target-top">
+                    <div class="eyebrow">Household daily target</div>
+                    <div class="target-icon" aria-hidden="true">⌁</div>
+                </div>
+                <div>
+                    <div class="target-num"><span id="targetValue">0</span> <small id="targetUnit" style="font:600 13px 'DM Sans',sans-serif;color:#788078">oz / day</small></div>
+                    <div class="target-note" id="targetNote">Add a cat to calculate your target</div>
+                </div>
+            </article>
+        </section>
+
+        <div class="layout">
+            <div class="main-column">
+                <section class="card panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2>Water intake</h2>
+                            <div class="panel-hint" style="margin-top:4px">Daily average compared with your target</div>
+                        </div>
+                        <div class="chart-tabs" role="tablist" aria-label="Chart range">
+                            <button type="button" role="tab" data-range="daily" aria-selected="true" class="active">Daily</button>
+                            <button type="button" role="tab" data-range="weekly" aria-selected="false">Weekly</button>
+                            <button type="button" role="tab" data-range="monthly" aria-selected="false">Monthly</button>
+                        </div>
+                    </div>
+                    <div class="chart-wrap"><canvas id="intakeChart" aria-label="Water intake chart"></canvas></div>
+                    <div class="chart-caption"><span class="legend"><span class="legend-mark"></span>Daily average</span><span class="legend"><span class="legend-mark target"></span>Daily target</span>
+                    </div>
+                </section>
+
+                <section class="card panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2>Bowl tracker</h2>
+                            <div class="panel-hint" style="margin-top:4px">Track a refill from pour to finish</div>
+                        </div><span class="target-icon" aria-hidden="true">◉</span></div>
+                    <div id="activeBowlArea"></div>
+                    <form id="startBowlForm">
+                        <div class="form-grid">
+                            <div class="field-wrap">
+                                <label class="field-label" for="pouredAmount">Water poured (<span class="unit-label">oz</span>)</label>
+                                <input class="field" id="pouredAmount" type="number" min="0.01" step="any" placeholder="e.g. 16" required>
+                            </div>
+                            <div class="field-wrap">
+                                <label class="field-label" for="bowlStart">Start date &amp; time</label>
+                                <input class="field" id="bowlStart" type="datetime-local" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block" id="startButton">＋ &nbsp;Start a new bowl</button>
+                    </form>
+                </section>
+            </div>
+
+            <aside class="side-column">
+                <section class="card panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2>Your cats</h2>
+                            <div class="panel-hint" style="margin-top:4px">Set up your household</div>
+                        </div><span id="catCount" class="panel-hint"></span></div>
+                    <div class="profiles" id="profilesList"></div>
+                    <button type="button" class="btn btn-subtle add-profile" id="showProfileForm">＋ &nbsp;Add a cat</button>
+                    <form class="profile-form" id="profileForm">
+                        <div class="field-wrap"><label class="field-label" for="catName">Name</label><input class="field" id="catName" maxlength="40" placeholder="Mochi" required></div>
+                        <div class="field-wrap"><label class="field-label" for="catWeight">Weight (lbs)</label><input class="field" id="catWeight" type="number" min="0.1" max="200" step="any" placeholder="10" required></div>
+                        <button class="btn btn-primary" type="submit" id="saveProfile">Save</button>
+                    </form>
+                    <p class="small-note">Daily target is an estimate based on your cats’ combined weight.</p>
+                </section>
+
+                <section class="card panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2>Bowl history</h2>
+                            <div class="panel-hint" style="margin-top:4px">Recently completed refills</div>
+                        </div>
+                    </div>
+                    <div class="history-list" id="historyList"></div>
+                </section>
+            </aside>
+        </div>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (() => {
+                "use strict";
+                const STORAGE_KEY = "little-sips-water-tracker-v1";
+                const ML_PER_OZ = 29.5735295625;
+                const state = {
+                    cats: [],
+                    bowls: [],
+                    activeBowl: null,
+                    unit: "oz"
+                };
+                let chart = null;
+                let chartRange = "daily";
+                let editingCatId = null;
+                let toastTimer;
+
+                const $ = (selector) => document.querySelector(selector);
+                const $$ = (selector) => [...document.querySelectorAll(selector)];
+                const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+                })[char]);
+                const toDisplay = (ml) => state.unit === "oz" ? ml / ML_PER_OZ : ml;
+                const fromDisplay = (amount) => state.unit === "oz" ? amount * ML_PER_OZ : amount;
+                const formatNumber = (number, digits = 1) => new Intl.NumberFormat(undefined, {
+                    maximumFractionDigits: digits
+                }).format(number);
+                const nowLocalInput = (date = new Date()) => {
+                    const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+                    return shifted.toISOString().slice(0, 16);
+                };
+
+                function showToast(message, isError = false) {
+                    const toast = $("#toast");
+                    toast.textContent = message;
+                    toast.classList.toggle("error", isError);
+                    toast.classList.add("show");
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+                }
+
+                function saveState() {
+                    try {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                        return true;
+                    } catch (error) {
+                        showToast(`Could not save your data: ${error.message}`, true);
+                        return false;
+                    }
+                }
+
+                function loadState() {
+                    try {
+                        const saved = localStorage.getItem(STORAGE_KEY);
+                        if (!saved) return;
+                        const parsed = JSON.parse(saved);
+                        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.cats) || !Array.isArray(parsed.bowls)) throw new Error("Saved data has an unexpected format.");
+                        state.cats = parsed.cats.filter((cat) => cat && typeof cat.id === "string" && typeof cat.name === "string" && Number.isFinite(cat.weightLb) && cat.weightLb > 0);
+                        state.bowls = parsed.bowls.filter((bowl) => bowl && typeof bowl.id === "string" && Number.isFinite(bowl.pouredMl) && Number.isFinite(bowl.leftoverMl) && Number.isFinite(bowl.startMs) && Number.isFinite(bowl.endMs) && bowl.endMs >= bowl.startMs);
+                        state.activeBowl = parsed.activeBowl && typeof parsed.activeBowl.id === "string" && Number.isFinite(parsed.activeBowl.pouredMl) && Number.isFinite(parsed.activeBowl.startMs) ? parsed.activeBowl : null;
+                        state.unit = parsed.unit === "mL" ? "mL" : "oz";
+                    } catch (error) {
+                        showToast(`Could not read saved data: ${error.message}`, true);
+                    }
+                }
+
+                function getTargetMl() {
+                    const weightLb = state.cats.reduce((total, cat) => total + cat.weightLb, 0);
+                    return state.unit === "oz" ? weightLb * 0.8 * ML_PER_OZ : weightLb / 2.2046226218 * 50;
+                }
+
+                function getBowlDays(bowl) {
+                    return Math.max((bowl.endMs - bowl.startMs) / 86400000, 0.5);
+                }
+
+                function renderOverview() {
+                    const target = getTargetMl();
+                    const targetValue = toDisplay(target);
+                    $("#targetValue").textContent = formatNumber(targetValue);
+                    $("#targetUnit").textContent = `${state.unit} / day`;
+                    const totalWeight = state.cats.reduce((total, cat) => total + cat.weightLb, 0);
+                    $("#targetNote").textContent = totalWeight ? `${formatNumber(totalWeight, 1)} lbs combined · approx. ${state.unit === "oz" ? "0.8 oz / lb" : "50 mL / kg"}` : "Add a cat to calculate your target";
+
+                    const latest = [...state.bowls].sort((a, b) => b.endMs - a.endMs)[0];
+                    const card = $("#summaryCard");
+                    const pill = $("#statusPill");
+                    card.classList.remove("good", "low");
+                    pill.classList.remove("good", "low", "neutral");
+                    if (!latest) {
+                        $("#averageValue").textContent = "—";
+                        $("#averageUnit").textContent = `${state.unit} / day`;
+                        pill.classList.add("neutral");
+                        $("#statusText").textContent = "Finish a bowl to see your progress";
+                        card.classList.add("neutral");
+                        return;
+                    }
+                    const averageMl = Math.max(0, latest.pouredMl - latest.leftoverMl) / getBowlDays(latest);
+                    const average = toDisplay(averageMl);
+                    $("#averageValue").textContent = formatNumber(average);
+                    $("#averageUnit").textContent = `${state.unit} / day`;
+                    if (target <= 0) {
+                        card.classList.add("neutral");
+                        pill.classList.add("neutral");
+                        $("#statusText").textContent = "Add a cat to set your target";
+                        return;
+                    }
+                    const meetsTarget = target > 0 && averageMl >= target * 0.85;
+                    const good = meetsTarget;
+                    card.classList.add(good ? "good" : "low");
+                    pill.classList.add(good ? "good" : "low");
+                    $("#statusText").textContent = target > 0 ? (good ? "On track · at least 85% of target" : "Below 85% of household target") : "Add a cat to set your target";
+                }
+
+                function renderProfiles() {
+                    $("#catCount").textContent = `${state.cats.length} ${state.cats.length === 1 ? "cat" : "cats"}`;
+                    const list = $("#profilesList");
+                    if (!state.cats.length) {
+                        list.innerHTML = '<div class="empty-state">No cats yet — add your first friend.</div>';
+                        return;
+                    }
+                    list.innerHTML = state.cats.map((cat) => `
+          <div class="profile-row">
+            <div class="profile-main"><div class="avatar" aria-hidden="true">🐱</div><div><div class="profile-name">${escapeHtml(cat.name)}</div><div class="profile-weight">${formatNumber(cat.weightLb, 1)} lbs</div></div></div>
+            <div class="row-actions">
+              <button type="button" class="icon-btn" data-edit-cat="${escapeHtml(cat.id)}" aria-label="Edit ${escapeHtml(cat.name)}" title="Edit cat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M4 20l4.2-.8L19 8.4 15.6 5 4.8 15.8 4 20Z"/></svg></button>
+              <button type="button" class="icon-btn delete" data-delete-cat="${escapeHtml(cat.id)}" aria-label="Remove ${escapeHtml(cat.name)}" title="Remove cat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button>
+            </div>
+          </div>`).join("");
+                }
+
+                function formatDateTime(ms) {
+                    return new Intl.DateTimeFormat(undefined, {
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit"
+                    }).format(new Date(ms));
+                }
+
+                function renderActiveBowl() {
+                    const area = $("#activeBowlArea");
+                    const form = $("#startBowlForm");
+                    if (!state.activeBowl) {
+                        area.innerHTML = "";
+                        form.hidden = false;
+                        $("#bowlStart").value = nowLocalInput();
+                        return;
+                    }
+                    const bowl = state.activeBowl;
+                    form.hidden = true;
+                    area.innerHTML = `
+          <div class="bowl-card">
+            <div class="bowl-card-head"><strong>Current active bowl</strong><span class="status-pill neutral" style="padding:5px 8px">In progress</span></div>
+            <p>${formatNumber(toDisplay(bowl.pouredMl))} ${state.unit} poured · started ${escapeHtml(formatDateTime(bowl.startMs))}</p>
+            <div class="finish-grid">
+              <div><label class="field-label" for="leftoverAmount">Leftover poured out (${state.unit})</label><input class="field" id="leftoverAmount" type="number" min="0" step="any" value="0"></div>
+              <div><label class="field-label" for="bowlEnd">Finish date &amp; time</label><input class="field" id="bowlEnd" class="field" type="datetime-local" value="${nowLocalInput()}"></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" id="finishBowl">✓ &nbsp;Mark bowl finished</button>
+          </div>`;
+                    $("#finishBowl").addEventListener("click", finishActiveBowl);
+                }
+
+                function renderHistory() {
+                    const list = $("#historyList");
+                    const bowls = [...state.bowls].sort((a, b) => b.endMs - a.endMs).slice(0, 8);
+                    if (!bowls.length) {
+                        list.innerHTML = '<div class="empty-state">Finished bowls will show up here.</div>';
+                        return;
+                    }
+                    list.innerHTML = bowls.map((bowl) => {
+                                const consumed = Math.max(0, bowl.pouredMl - bowl.leftoverMl);
+                                const days = getBowlDays(bowl);
+                                return `<div class="history-item">
+            <div><div class="history-date">${escapeHtml(formatDateTime(bowl.endMs))}</div><div class="history-sub">Poured ${formatNumber(toDisplay(bowl.pouredMl))} ${state.unit}${bowl.leftoverMl > 0 ? ` · ${formatNumber(toDisplay(bowl.leftoverMl))} ${state.unit} leftover` : ""}</div></div>
+            <div><div class="history-amount">${formatNumber(toDisplay(consumed))} ${state.unit}</div><div class="history-days">${formatNumber(days, 1)} days</div></div>
+            <button type="button" class="icon-btn delete history-delete" data-delete-bowl="${escapeHtml(bowl.id)}" aria-label="Delete bowl from ${escapeHtml(formatDateTime(bowl.endMs))}" title="Delete bowl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button>
+          </div>`;
+        }).join("");
+      }
+      function getDailyRateByDate() {
+        const rates = new Map();
+        for (const bowl of state.bowls) {
+          const rate = Math.max(0, bowl.pouredMl - bowl.leftoverMl) / getBowlDays(bowl);
+          const first = new Date(bowl.startMs);
+          const last = new Date(bowl.endMs);
+          const cursor = new Date(first.getFullYear(), first.getMonth(), first.getDate());
+          const finalDate = new Date(last.getFullYear(), last.getMonth(), last.getDate());
+          while (cursor <= finalDate) {
+            const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}-${String(cursor.getDate()).padStart(2, "0")}`;
+            rates.set(key, (rates.get(key) || 0) + rate);
+            cursor.setDate(cursor.getDate() + 1);
+          }
+        }
+        return rates;
+      }
+      function dateKey(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      }
+      function buildChartData() {
+        const rates = getDailyRateByDate();
+        const today = new Date();
+        const labels = [];
+        const values = [];
+        const keys = [];
+        if (chartRange === "daily") {
+          for (let offset = 6; offset >= 0; offset--) {
+            const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+            keys.push(dateKey(date));
+            labels.push(new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date));
+          }
+          for (const key of keys) values.push(rates.has(key) ? toDisplay(rates.get(key)) : null);
+        } else if (chartRange === "weekly") {
+          for (let offset = 7; offset >= 0; offset--) {
+            const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (offset * 7));
+            const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 6);
+            let sum = 0, count = 0;
+            for (let day = new Date(start); day <= end; day.setDate(day.getDate() + 1)) {
+              const key = dateKey(day);
+              if (rates.has(key)) { sum += rates.get(key); count++; }
+            }
+            labels.push(new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(start));
+            values.push(count ? toDisplay(sum / count) : null);
+          }
+        } else {
+          for (let offset = 5; offset >= 0; offset--) {
+            const month = new Date(today.getFullYear(), today.getMonth() - offset, 1);
+            const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+            let sum = 0, count = 0;
+            for (let day = 1; day <= daysInMonth; day++) {
+              const key = dateKey(new Date(month.getFullYear(), month.getMonth(), day));
+              if (rates.has(key)) { sum += rates.get(key); count++; }
+            }
+            labels.push(new Intl.DateTimeFormat(undefined, { month: "short" }).format(month));
+            values.push(count ? toDisplay(sum / count) : null);
+          }
+        }
+        return { labels, values };
+      }
+      function renderChart() {
+        const canvas = $("#intakeChart");
+        if (typeof Chart === "undefined") {
+          canvas.parentElement.innerHTML = '<div class="empty-state" style="height:100%;display:grid;place-items:center">Chart library could not load. Check your internet connection.</div>';
+          return;
+        }
+        const { labels, values } = buildChartData();
+        const target = toDisplay(getTargetMl());
+        const context = canvas.getContext("2d");
+        if (chart) chart.destroy();
+        chart = new Chart(context, {
+          type: "bar",
+          data: { labels, datasets: [
+            { label: "Daily average", data: values, backgroundColor: "#4b8061", hoverBackgroundColor: "#346d52", borderRadius: 5, maxBarThickness: 25, order: 2 },
+            { label: "Daily target", data: labels.map(() => target > 0 ? target : null), type: "line", borderColor: "#9bac9d", borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, fill: false, order: 1 }
+          ] },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            interaction: { intersect: false, mode: "index" },
+            plugins: { legend: { display: false }, tooltip: { backgroundColor: "#243328", padding: 10, titleFont: { family: "DM Sans" }, bodyFont: { family: "DM Sans" }, callbacks: { label: (context) => `${context.dataset.label}: ${context.parsed.y == null ? "no data" : `${formatNumber(context.parsed.y)} ${state.unit} / day`}` } } },
+            scales: {
+              x: { grid: { display: false }, border: { display: false }, ticks: { color: "#879087", font: { family: "DM Sans", size: 10 }, maxRotation: 0 } },
+              y: { beginAtZero: true, suggestedMax: Math.max(target * 1.4, ...values.filter(Number.isFinite), 1), grid: { color: "#edf0eb", drawTicks: false }, border: { display: false, dash: [3, 4] }, ticks: { color: "#879087", padding: 9, font: { family: "DM Sans", size: 10 }, callback: (value) => `${value} ${state.unit}` } }
+            }
+          }
+        });
+      }
+      function render() {
+        $$(".unit-switch button").forEach((button) => {
+          const active = button.dataset.unit === state.unit;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        $$(".unit-label").forEach((label) => label.textContent = state.unit);
+        renderOverview();
+        renderProfiles();
+        renderActiveBowl();
+        renderHistory();
+        renderChart();
+      }
+      function resetProfileForm() {
+        $("#profileForm").reset();
+        $("#profileForm").classList.remove("visible");
+        $("#showProfileForm").hidden = false;
+        editingCatId = null;
+        $("#saveProfile").textContent = "Save";
+      }
+      function finishActiveBowl() {
+        if (!state.activeBowl) return;
+        const leftover = Number($("#leftoverAmount").value);
+        const endDate = new Date($("#bowlEnd").value);
+        if (!Number.isFinite(leftover) || leftover < 0) { showToast("Enter a valid leftover amount.", true); return; }
+        if (leftover > toDisplay(state.activeBowl.pouredMl)) { showToast("Leftover cannot be greater than the amount poured.", true); return; }
+        if (!$("#bowlEnd").value || !Number.isFinite(endDate.getTime())) { showToast("Enter a valid finish date and time.", true); return; }
+        const endMs = endDate.getTime();
+        if (endMs < state.activeBowl.startMs) { showToast("Finish time must be after the bowl start time.", true); return; }
+        const bowl = { ...state.activeBowl, leftoverMl: fromDisplay(leftover), endMs };
+        state.bowls.push(bowl);
+        state.activeBowl = null;
+        const saved = saveState();
+        render();
+        if (saved) showToast("Bowl finished and added to your history.");
+      }
+      $("#startBowlForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const amount = Number($("#pouredAmount").value);
+        const startDate = new Date($("#bowlStart").value);
+        if (!Number.isFinite(amount) || amount <= 0) { showToast("Enter an amount greater than zero.", true); return; }
+        if (!$("#bowlStart").value || !Number.isFinite(startDate.getTime())) { showToast("Enter a valid start date and time.", true); return; }
+        state.activeBowl = { id: crypto.randomUUID(), pouredMl: fromDisplay(amount), startMs: startDate.getTime() };
+        const saved = saveState();
+        render();
+        if (saved) showToast("Your bowl is now being tracked.");
+      });
+      $("#showProfileForm").addEventListener("click", () => {
+        $("#showProfileForm").hidden = true;
+        $("#profileForm").classList.add("visible");
+        $("#catName").focus();
+      });
+      $("#profileForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = $("#catName").value.trim();
+        const weightLb = Number($("#catWeight").value);
+        if (!name || !Number.isFinite(weightLb) || weightLb <= 0) { showToast("Enter a cat name and a valid weight.", true); return; }
+        const wasEditing = Boolean(editingCatId);
+        if (wasEditing) {
+          const cat = state.cats.find((item) => item.id === editingCatId);
+          if (cat) { cat.name = name; cat.weightLb = weightLb; }
+        } else {
+          state.cats.push({ id: crypto.randomUUID(), name, weightLb });
+        }
+        const saved = saveState();
+        resetProfileForm();
+        render();
+        if (saved) showToast(wasEditing ? "Cat profile updated." : "Cat added to your household.");
+      });
+      $("#profilesList").addEventListener("click", (event) => {
+        const editButton = event.target.closest("[data-edit-cat]");
+        const deleteButton = event.target.closest("[data-delete-cat]");
+        if (editButton) {
+          const cat = state.cats.find((item) => item.id === editButton.dataset.editCat);
+          if (!cat) return;
+          editingCatId = cat.id;
+          $("#catName").value = cat.name;
+          $("#catWeight").value = cat.weightLb;
+          $("#saveProfile").textContent = "Update";
+          $("#showProfileForm").hidden = true;
+          $("#profileForm").classList.add("visible");
+          $("#catName").focus();
+        } else if (deleteButton) {
+          state.cats = state.cats.filter((item) => item.id !== deleteButton.dataset.deleteCat);
+          const saved = saveState();
+          render();
+          if (saved) showToast("Cat profile removed.");
+        }
+      });
+      $("#historyList").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-delete-bowl]");
+        if (!button) return;
+        state.bowls = state.bowls.filter((bowl) => bowl.id !== button.dataset.deleteBowl);
+        const saved = saveState();
+        render();
+        if (saved) showToast("Bowl removed from history.");
+      });
+      $$(".unit-switch button").forEach((button) => button.addEventListener("click", () => {
+        state.unit = button.dataset.unit;
+        saveState();
+        render();
+      }));
+      $$(".chart-tabs button").forEach((button) => button.addEventListener("click", () => {
+        chartRange = button.dataset.range;
+        $$(".chart-tabs button").forEach((tab) => {
+          const active = tab === button;
+          tab.classList.toggle("active", active);
+          tab.setAttribute("aria-selected", String(active));
+        });
+        renderChart();
+      }));
+      loadState();
+      render();
+    })();
+    </script>
+</body>
+
+</html>
