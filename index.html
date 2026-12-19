@@ -989,7 +989,7 @@
                     const controls = $$("button, input, select, textarea, [role='tab']");
                     for (const control of controls) {
                         if (control.dataset.tooltip) continue;
-                        const label = control.labels ? .[0] ? .textContent ? .trim();
+                        const label = control.labels && control.labels.length ? control.labels[0].textContent.trim() : "";
                         const tooltip = control.getAttribute("title") || control.getAttribute("aria-label") || label || control.getAttribute("placeholder") || control.textContent.trim();
                         if (tooltip) control.dataset.tooltip = tooltip.replace(/\s+/g, " ");
                         control.removeAttribute("title");
@@ -998,7 +998,7 @@
 
                 function showTooltip(control) {
                     const tooltip = $("#interactiveTooltip");
-                    if (!control ? .dataset.tooltip) return;
+                    if (!control || !control.dataset.tooltip) return;
                     tooltip.textContent = control.dataset.tooltip;
                     tooltip.setAttribute("aria-hidden", "false");
                     tooltip.classList.remove("below");
@@ -1017,7 +1017,7 @@
                 }
 
                 function hideTooltip(control) {
-                    if (control ? .getAttribute("aria-describedby") === "interactiveTooltip") control.removeAttribute("aria-describedby");
+                    if (control && control.getAttribute("aria-describedby") === "interactiveTooltip") control.removeAttribute("aria-describedby");
                     const tooltip = $("#interactiveTooltip");
                     tooltip.classList.remove("visible", "below");
                     tooltip.setAttribute("aria-hidden", "true");
