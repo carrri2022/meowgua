@@ -165,19 +165,6 @@
             overflow: hidden;
         }
         
-        .summary:after {
-            content: "";
-            position: absolute;
-            width: 190px;
-            height: 190px;
-            right: -52px;
-            bottom: -96px;
-            border: 1px solid #e8f0e9;
-            border-radius: 50%;
-            box-shadow: 0 0 0 22px #f6faf6, 0 0 0 44px #fbfcfa;
-            pointer-events: none;
-        }
-        
         .eyebrow {
             color: var(--muted);
             font-weight: 700;
@@ -228,13 +215,6 @@
         .status-pill.neutral {
             color: #6a736a;
             background: #f0f2ef;
-        }
-        
-        .status-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: currentColor;
         }
         
         .summary.good .stat-number {
@@ -682,6 +662,35 @@
             transform: translate(-50%, 0);
             opacity: 1;
         }
+
+        .tooltip-bubble {
+            position: fixed;
+            z-index: 20;
+            max-width: min(240px, calc(100vw - 24px));
+            padding: 7px 10px;
+            border: 1px solid #ffffff1f;
+            border-radius: 8px;
+            background: #26352a;
+            color: #fff;
+            box-shadow: 0 5px 16px #18241826;
+            font-size: 11px;
+            line-height: 1.4;
+            text-align: center;
+            pointer-events: none;
+            visibility: hidden;
+            opacity: 0;
+            transform: translate(-50%, calc(-100% - 8px));
+            transition: opacity .12s ease;
+        }
+
+        .tooltip-bubble.visible {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .tooltip-bubble.below {
+            transform: translate(-50%, 8px);
+        }
         
         .toast.error {
             background: #963f39;
@@ -827,8 +836,8 @@
                 </div>
             </div>
             <div class="unit-switch" role="group" aria-label="Water measurement unit">
-                <button type="button" data-unit="oz">oz</button>
-                <button type="button" data-unit="mL">mL</button>
+                <button type="button" data-unit="oz" data-tooltip="Show water amounts in ounces">oz</button>
+                <button type="button" data-unit="mL" data-tooltip="Show water amounts in milliliters">mL</button>
             </div>
         </header>
 
@@ -844,7 +853,7 @@
                     <div class="stat-number" id="averageValue">—</div>
                     <div class="stat-unit" id="averageUnit">oz / day</div>
                 </div>
-                <div class="status-pill neutral" id="statusPill"><span class="status-dot"></span><span id="statusText">Finish a bowl to see your progress</span></div>
+                <div class="status-pill neutral" id="statusPill"><span id="statusText">Finish a bowl to see your progress</span></div>
             </article>
             <article class="card target-card">
                 <div class="target-top">
@@ -867,9 +876,9 @@
                             <div class="panel-hint" style="margin-top:4px">Daily average compared with your target</div>
                         </div>
                         <div class="chart-tabs" role="tablist" aria-label="Chart range">
-                            <button type="button" role="tab" data-range="daily" aria-selected="true" class="active">Daily</button>
-                            <button type="button" role="tab" data-range="weekly" aria-selected="false">Weekly</button>
-                            <button type="button" role="tab" data-range="monthly" aria-selected="false">Monthly</button>
+                            <button type="button" role="tab" data-range="daily" aria-selected="true" class="active" data-tooltip="View daily averages for the last 7 days">Daily</button>
+                            <button type="button" role="tab" data-range="weekly" aria-selected="false" data-tooltip="View weekly average intake">Weekly</button>
+                            <button type="button" role="tab" data-range="monthly" aria-selected="false" data-tooltip="View monthly average intake">Monthly</button>
                         </div>
                     </div>
                     <div class="chart-wrap"><canvas id="intakeChart" aria-label="Water intake chart"></canvas></div>
@@ -930,6 +939,7 @@
         </div>
     </main>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="tooltip-bubble" id="interactiveTooltip" role="tooltip" aria-hidden="true"></div>
 
     <script>
         (() => {
@@ -973,6 +983,38 @@
                     toast.classList.add("show");
                     clearTimeout(toastTimer);
                     toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+                }
+                function installTooltips() {
+                    const controls = $$("button, input, select, textarea, [role='tab']");
+                    for (const control of controls) {
+                      if (control.dataset.tooltip) continue;
+                      const label = control.labels?.[0]?.textContent?.trim();
+                      const tooltip = control.getAttribute("title") || control.getAttribute("aria-label") || label || control.getAttribute("placeholder") || control.textContent.trim();
+                      if (tooltip) control.dataset.tooltip = tooltip.replace(/\s+/g, " ");
+                      control.removeAttribute("title");
+                    }
+                }
+                function showTooltip(control) {
+                    const tooltip = $("#interactiveTooltip");
+                    if (!control?.dataset.tooltip) return;
+                    tooltip.textContent = control.dataset.tooltip;
+                    tooltip.setAttribute("aria-hidden", "false");
+                    tooltip.classList.remove("below");
+                    tooltip.classList.add("visible");
+                    control.setAttribute("aria-describedby", "interactiveTooltip");
+                    const rect = control.getBoundingClientRect();
+                    const { width, height } = tooltip.getBoundingClientRect();
+                    const centerX = Math.min(Math.max(rect.left + rect.width / 2, width / 2 + 12), innerWidth - width / 2 - 12);
+                    const showBelow = rect.top < height + 16;
+                    tooltip.style.left = `${centerX}px`;
+                    tooltip.style.top = `${showBelow ? rect.bottom : rect.top}px`;
+                    tooltip.classList.toggle("below", showBelow);
+                }
+                function hideTooltip(control) {
+                    if (control?.getAttribute("aria-describedby") === "interactiveTooltip") control.removeAttribute("aria-describedby");
+                    const tooltip = $("#interactiveTooltip");
+                    tooltip.classList.remove("visible", "below");
+                    tooltip.setAttribute("aria-hidden", "true");
                 }
 
                 function saveState() {
@@ -1212,6 +1254,7 @@
         renderActiveBowl();
         renderHistory();
         renderChart();
+        installTooltips();
       }
       function resetProfileForm() {
         $("#profileForm").reset();
@@ -1311,6 +1354,22 @@
         });
         renderChart();
       }));
+      document.addEventListener("pointerover", (event) => {
+        const control = event.target.closest("button, input, select, textarea, [role='tab']");
+        if (control && !control.contains(event.relatedTarget)) showTooltip(control);
+      });
+      document.addEventListener("pointerout", (event) => {
+        const control = event.target.closest("button, input, select, textarea, [role='tab']");
+        if (control && !control.contains(event.relatedTarget) && document.activeElement !== control) hideTooltip(control);
+      });
+      document.addEventListener("focusin", (event) => {
+        const control = event.target.closest("button, input, select, textarea, [role='tab']");
+        if (control) showTooltip(control);
+      });
+      document.addEventListener("focusout", (event) => {
+        const control = event.target.closest("button, input, select, textarea, [role='tab']");
+        if (control && !control.contains(event.relatedTarget) && !control.matches(":hover")) hideTooltip(control);
+      });
       loadState();
       render();
     })();
