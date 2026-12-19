@@ -1,5 +1,6 @@
--- Run once in the Supabase SQL Editor. Store the service_role_key and
--- supabase_project_url values in Supabase Vault before enabling the cron job.
+-- Store service_role_key, supabase_project_url, and water_reminder_cron_secret
+-- in Supabase Vault. Set the same scheduler secret as WATER_REMINDER_CRON_SECRET
+-- in Edge Function secrets before enabling the cron job.
 
 create table if not exists public.water_notification_subscriptions (
     endpoint text primary key,
@@ -53,7 +54,7 @@ select cron.schedule(
             'Authorization', 'Bearer ' || (
                 select decrypted_secret
                 from vault.decrypted_secrets
-                where name = 'service_role_key'
+                where name = 'water_reminder_cron_secret'
                 limit 1
             ),
             'apikey', (

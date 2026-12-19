@@ -60,13 +60,16 @@ Deno.serve(async (request) => {
 
     const projectUrl = Deno.env.get("SUPABASE_URL");
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const schedulerSecret = Deno.env.get("WATER_REMINDER_CRON_SECRET");
     const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
     const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
     const vapidSubject = Deno.env.get("VAPID_SUBJECT");
-    if (!projectUrl || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey || !vapidSubject) {
+    if (!projectUrl || !serviceRoleKey || !schedulerSecret || !vapidPublicKey || !vapidPrivateKey || !vapidSubject) {
+        console.error("Reminder function is missing one or more required secrets.");
         return Response.json({ error: "Required Supabase or VAPID secrets are missing." }, { status: 500 });
     }
-    if (request.headers.get("authorization") !== `Bearer ${serviceRoleKey}`) {
+    if (request.headers.get("authorization") !== `Bearer ${schedulerSecret}`) {
+        console.error("Reminder function rejected the scheduler secret.");
         return new Response("Unauthorized", { status: 401 });
     }
 
@@ -112,6 +115,7 @@ Deno.serve(async (request) => {
                 skipped++;
                 continue;
             }
+            console.log("Water reminder is due for a subscription.");
 
             const cats = Array.isArray(data.cats) ? data.cats as Cat[] : [];
             const bowls = Array.isArray(data.bowls) ? data.bowls as Bowl[] : [];
@@ -164,7 +168,13 @@ Deno.serve(async (request) => {
             sent++;
         } catch (error) {
             failed++;
-            console.error("Push delivery failed:", error instanceof Error ? error.message : error);
+            const statusCode = error && typeof error === "object" && "statusCode" in error
+                ? (error as { statusCode?: number }).statusCode
+                : undefined;
+            console.error("Push delivery failed:", {
+                statusCode,
+                message: error instanceof Error ? error.message : String(error)
+            });
         }
     }
 

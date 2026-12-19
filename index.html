@@ -3,9 +3,13 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f6f7f4">
     <title>MeowGua · Cat water tracker</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+    <meta name="apple-mobile-web-app-title" content="MeowGua">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -46,9 +50,10 @@
         
         .auth-screen {
             min-height: 100vh;
+            min-height: 100dvh;
             display: grid;
             place-items: center;
-            padding: 24px 16px;
+            padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
         }
         
         .auth-card {
@@ -150,9 +155,10 @@
         }
         
         .app {
+            width: 100%;
             max-width: 1160px;
             margin: auto;
-            padding: 26px 34px 56px;
+            padding: max(26px, env(safe-area-inset-top)) max(34px, env(safe-area-inset-right)) 56px max(34px, env(safe-area-inset-left));
         }
         
         .topbar {
@@ -413,11 +419,13 @@
         .main-column,
         .side-column {
             display: grid;
+            grid-template-columns: minmax(0, 1fr);
             gap: 18px;
             min-width: 0;
         }
         
         .panel {
+            min-width: 0;
             padding: 22px 23px;
         }
         
@@ -467,6 +475,10 @@
         .chart-wrap {
             height: 242px;
             position: relative;
+        }
+
+        .chart-wrap canvas {
+            max-width: 100%;
         }
         
         .chart-caption {
@@ -897,7 +909,10 @@
         
         @media (max-width: 520px) {
             .app {
-                padding: 16px 13px 32px;
+                padding: max(16px, env(safe-area-inset-top)) max(13px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(13px, env(safe-area-inset-left));
+            }
+            .field {
+                font-size: 16px;
             }
             .topbar {
                 flex-wrap: wrap;
@@ -948,6 +963,7 @@
             }
             .panel-head {
                 align-items: flex-start;
+                flex-wrap: wrap;
             }
             .chart-tabs button {
                 padding: 6px 7px;
