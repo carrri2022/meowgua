@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
          :root {
             color-scheme: light;
@@ -38,6 +39,105 @@
             color: var(--ink);
             min-width: 320px;
         }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .auth-screen {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px 16px;
+        }
+
+        .auth-card {
+            width: min(100%, 410px);
+            padding: 32px;
+            background: var(--paper);
+            border: 1px solid #edf0ea;
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+        }
+
+        .auth-brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin-bottom: 27px;
+        }
+
+        .auth-card h1 {
+            font-size: 25px;
+            margin-bottom: 7px;
+        }
+
+        .auth-intro {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.55;
+            margin-bottom: 22px;
+        }
+
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            padding: 4px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            background: #f0f2ef;
+        }
+
+        .auth-tabs button {
+            padding: 9px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .auth-tabs button.active {
+            background: white;
+            color: var(--ink);
+            box-shadow: 0 1px 5px #26332612;
+        }
+
+        .auth-form {
+            display: grid;
+            gap: 14px;
+        }
+
+        .auth-message {
+            display: none;
+            margin: 0 0 16px;
+            padding: 10px 12px;
+            border: 1px solid #f1c9c4;
+            border-radius: 9px;
+            background: var(--red-soft);
+            color: #a13e37;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .auth-message.visible {
+            display: block;
+        }
+
+        .auth-message.success {
+            border-color: #cee3d1;
+            background: var(--green-soft);
+            color: var(--green-dark);
+        }
+
+        .auth-footnote {
+            margin: 19px 0 0;
+            color: var(--muted);
+            text-align: center;
+            font-size: 11px;
+        }
         
         button,
         input,
@@ -60,6 +160,49 @@
             align-items: center;
             justify-content: space-between;
             margin-bottom: 30px;
+        }
+
+        .account-controls {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .account-email {
+            max-width: 190px;
+            overflow: hidden;
+            color: #596259;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .save-indicator {
+            color: var(--muted);
+            white-space: nowrap;
+            font-size: 11px;
+        }
+
+        .save-indicator.failed {
+            color: var(--red);
+        }
+
+        .logout-button {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 7px 10px;
+            background: white;
+            color: #596259;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .logout-button:hover {
+            background: #f1f3f0;
+            color: var(--ink);
         }
         
         .brand {
@@ -742,6 +885,21 @@
             .app {
                 padding: 16px 13px 32px;
             }
+            .topbar {
+                flex-wrap: wrap;
+                gap: 14px;
+            }
+            .account-controls {
+                width: 100%;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            .account-email {
+                max-width: min(42vw, 190px);
+            }
+            .auth-card {
+                padding: 25px 20px;
+            }
             .brand-mark {
                 width: 38px;
                 height: 38px;
@@ -824,7 +982,40 @@
 </head>
 
 <body>
-    <main class="app">
+    <section class="auth-screen" id="authScreen">
+        <div class="auth-card">
+            <div class="auth-brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 10.1 5.7 5.7a1 1 0 0 1 1.8-.8l2.2 3.2a8.6 8.6 0 0 1 4.6 0l2.2-3.2a1 1 0 0 1 1.8.8l-1.5 4.4a6.1 6.1 0 1 1-9.6 0Z"/><path d="M9.3 13.4h.1m5.2 0h.1M10 16.3c1.3.8 2.7.8 4 0"/></svg>
+                </div>
+                <div>
+                    <div class="brand-name">meowGua</div>
+                    <div class="brand-sub">a gentle hydration tracker</div>
+                </div>
+            </div>
+            <h1 id="authTitle">Welcome back</h1>
+            <p class="auth-intro" id="authIntro">Log in to see your cats and hydration history.</p>
+            <div class="auth-tabs" role="tablist" aria-label="Account options">
+                <button type="button" class="active" id="loginMode" role="tab" aria-selected="true">Log In</button>
+                <button type="button" id="signupMode" role="tab" aria-selected="false">Create Account</button>
+            </div>
+            <div class="auth-message" id="authMessage" role="alert" aria-live="polite"></div>
+            <form class="auth-form" id="authForm">
+                <div class="field-wrap">
+                    <label class="field-label" for="authEmail">Email</label>
+                    <input class="field" id="authEmail" type="email" autocomplete="email" required>
+                </div>
+                <div class="field-wrap">
+                    <label class="field-label" for="authPassword">Password</label>
+                    <input class="field" id="authPassword" type="password" autocomplete="current-password" minlength="6" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="authSubmit">Log In</button>
+            </form>
+            <p class="auth-footnote">Your tracker data is stored privately with your account.</p>
+        </div>
+    </section>
+
+    <main class="app" id="trackerApp" hidden>
         <header class="topbar">
             <div class="brand">
                 <div class="brand-mark" aria-hidden="true">
@@ -835,9 +1026,14 @@
                     <div class="brand-sub">a gentle hydration tracker</div>
                 </div>
             </div>
-            <div class="unit-switch" role="group" aria-label="Water measurement unit">
-                <button type="button" data-unit="oz" data-tooltip="Show water amounts in ounces">oz</button>
-                <button type="button" data-unit="mL" data-tooltip="Show water amounts in milliliters">mL</button>
+            <div class="account-controls">
+                <span class="account-email" id="accountEmail"></span>
+                <span class="save-indicator" id="saveIndicator" aria-live="polite">Saved</span>
+                <button type="button" class="logout-button" id="logoutButton">Log Out</button>
+                <div class="unit-switch" role="group" aria-label="Water measurement unit">
+                    <button type="button" data-unit="oz" data-tooltip="Show water amounts in ounces">oz</button>
+                    <button type="button" data-unit="mL" data-tooltip="Show water amounts in milliliters">mL</button>
+                </div>
             </div>
         </header>
 
@@ -945,6 +1141,9 @@
         (() => {
                 "use strict";
                 const STORAGE_KEY = "little-sips-water-tracker-v1";
+                const SUPABASE_URL = "https://teecfopzbpoqjlxdydno.supabase.co";
+                const SUPABASE_ANON_KEY = "sb_publishable_y3fyvnDeHDKlyGpObT-V9g_7zpFutWd";
+                const supabaseClient = window.supabase && window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
                 const ML_PER_OZ = 29.5735295625;
                 const state = {
                     cats: [],
@@ -956,6 +1155,12 @@
                 let chartRange = "daily";
                 let editingCatId = null;
                 let toastTimer;
+                let currentUser = null;
+                let saveQueue = Promise.resolve(true);
+                let saveRevision = 0;
+                let loadingUserId = null;
+                let loadingUserPromise = null;
+                let authMode = "login";
 
                 const $ = (selector) => document.querySelector(selector);
                 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -983,6 +1188,95 @@
                     toast.classList.add("show");
                     clearTimeout(toastTimer);
                     toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+                }
+
+                function setAuthMessage(message, success = false) {
+                    const box = $("#authMessage");
+                    box.textContent = message;
+                    box.classList.toggle("visible", Boolean(message));
+                    box.classList.toggle("success", success);
+                }
+
+                function setAuthMode(mode) {
+                    authMode = mode;
+                    const isLogin = mode === "login";
+                    $("#loginMode").classList.toggle("active", isLogin);
+                    $("#loginMode").setAttribute("aria-selected", String(isLogin));
+                    $("#signupMode").classList.toggle("active", !isLogin);
+                    $("#signupMode").setAttribute("aria-selected", String(!isLogin));
+                    $("#authTitle").textContent = isLogin ? "Welcome back" : "Create your account";
+                    $("#authIntro").textContent = isLogin ? "Log in to see your cats and hydration history." : "Create an account to keep your cats’ tracker data private and in sync.";
+                    $("#authSubmit").textContent = isLogin ? "Log In" : "Create Account";
+                    $("#authPassword").autocomplete = isLogin ? "current-password" : "new-password";
+                    setAuthMessage("");
+                }
+
+                async function initializeAuth() {
+                    if (!supabaseClient) {
+                        setAuthMessage("The Supabase client did not load. Check your internet connection and reload.");
+                        return;
+                    }
+
+                    supabaseClient.auth.onAuthStateChange((_event, session) => {
+                        Promise.resolve().then(() => handleAuthSession(session));
+                    });
+                    try {
+                        const { data, error } = await supabaseClient.auth.getSession();
+                        if (error) throw error;
+                        await handleAuthSession(data.session);
+                    } catch (error) {
+                        setAuthMessage(`Could not check your login: ${error.message}`);
+                    }
+                }
+
+                async function submitAuth(event) {
+                    event.preventDefault();
+                    if (!supabaseClient) {
+                        setAuthMessage("The Supabase client did not load. Check your internet connection and reload.");
+                        return;
+                    }
+                    const button = $("#authSubmit");
+                    button.disabled = true;
+                    button.textContent = authMode === "login" ? "Logging in..." : "Creating account...";
+                    setAuthMessage("");
+                    const email = $("#authEmail").value.trim();
+                    const password = $("#authPassword").value;
+                    try {
+                        if (authMode === "login") {
+                            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                            if (error) throw error;
+                            await handleAuthSession(data.session);
+                        } else {
+                            const { data, error } = await supabaseClient.auth.signUp({ email, password });
+                            if (error) throw error;
+                            if (data.session) {
+                                await handleAuthSession(data.session);
+                            } else {
+                                setAuthMessage("Account created. Check your email to confirm your address, then log in.", true);
+                            }
+                        }
+                    } catch (error) {
+                        setAuthMessage(error.message || "Authentication failed. Please try again.");
+                    } finally {
+                        button.disabled = false;
+                        button.textContent = authMode === "login" ? "Log In" : "Create Account";
+                    }
+                }
+
+                async function logOut() {
+                    if (!supabaseClient) return;
+                    const button = $("#logoutButton");
+                    button.disabled = true;
+                    try {
+                        await saveQueue;
+                        const { error } = await supabaseClient.auth.signOut();
+                        if (error) throw error;
+                        await handleAuthSession(null);
+                    } catch (error) {
+                        showToast(`Could not log out: ${error.message}`, true);
+                    } finally {
+                        button.disabled = false;
+                    }
                 }
 
                 function installTooltips() {
@@ -1023,29 +1317,117 @@
                     tooltip.setAttribute("aria-hidden", "true");
                 }
 
-                function saveState() {
-                    try {
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-                        return true;
-                    } catch (error) {
-                        showToast(`Could not save your data: ${error.message}`, true);
-                        return false;
-                    }
+                function resetState() {
+                    state.cats = [];
+                    state.bowls = [];
+                    state.activeBowl = null;
+                    state.unit = "oz";
                 }
 
-                function loadState() {
-                    try {
-                        const saved = localStorage.getItem(STORAGE_KEY);
-                        if (!saved) return;
-                        const parsed = JSON.parse(saved);
-                        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.cats) || !Array.isArray(parsed.bowls)) throw new Error("Saved data has an unexpected format.");
-                        state.cats = parsed.cats.filter((cat) => cat && typeof cat.id === "string" && typeof cat.name === "string" && Number.isFinite(cat.weightLb) && cat.weightLb > 0);
-                        state.bowls = parsed.bowls.filter((bowl) => bowl && typeof bowl.id === "string" && Number.isFinite(bowl.pouredMl) && Number.isFinite(bowl.leftoverMl) && Number.isFinite(bowl.startMs) && Number.isFinite(bowl.endMs) && bowl.endMs >= bowl.startMs);
-                        state.activeBowl = parsed.activeBowl && typeof parsed.activeBowl.id === "string" && Number.isFinite(parsed.activeBowl.pouredMl) && Number.isFinite(parsed.activeBowl.startMs) ? parsed.activeBowl : null;
-                        state.unit = parsed.unit === "mL" ? "mL" : "oz";
-                    } catch (error) {
-                        showToast(`Could not read saved data: ${error.message}`, true);
+                function applyStateData(parsed) {
+                    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.cats) || !Array.isArray(parsed.bowls)) {
+                        throw new Error("Saved tracker data has an unexpected format.");
                     }
+                    state.cats = parsed.cats.filter((cat) => cat && typeof cat.id === "string" && typeof cat.name === "string" && Number.isFinite(cat.weightLb) && cat.weightLb > 0);
+                    state.bowls = parsed.bowls.filter((bowl) => bowl && typeof bowl.id === "string" && Number.isFinite(bowl.pouredMl) && Number.isFinite(bowl.leftoverMl) && Number.isFinite(bowl.startMs) && Number.isFinite(bowl.endMs) && bowl.endMs >= bowl.startMs);
+                    state.activeBowl = parsed.activeBowl && typeof parsed.activeBowl.id === "string" && Number.isFinite(parsed.activeBowl.pouredMl) && Number.isFinite(parsed.activeBowl.startMs) ? parsed.activeBowl : null;
+                    state.unit = parsed.unit === "mL" ? "mL" : "oz";
+                }
+
+                function setSaveStatus(status) {
+                    const indicator = $("#saveIndicator");
+                    indicator.textContent = status;
+                    indicator.classList.toggle("failed", status === "Save failed");
+                }
+
+                function saveState() {
+                    if (!currentUser || !supabaseClient) return Promise.resolve(false);
+                    const userId = currentUser.id;
+                    const revision = ++saveRevision;
+                    const snapshot = JSON.parse(JSON.stringify(state));
+                    setSaveStatus("Saving...");
+                    const save = saveQueue.catch(() => false).then(async() => {
+                        if (!currentUser || currentUser.id !== userId) return false;
+                        const { error } = await supabaseClient
+                            .from("user_trackers")
+                            .upsert({ user_id: userId, data: snapshot }, { onConflict: "user_id" });
+                        if (error) throw error;
+                        if (currentUser && currentUser.id === userId && revision === saveRevision) setSaveStatus("Saved");
+                        return true;
+                    }).catch((error) => {
+                        if (currentUser && currentUser.id === userId && revision === saveRevision) {
+                            setSaveStatus("Save failed");
+                            showToast(`Could not save your data: ${error.message}`, true);
+                        }
+                        return false;
+                    });
+                    saveQueue = save;
+                    return save;
+                }
+
+                async function loadUserState(user) {
+                    const { data: row, error } = await supabaseClient
+                        .from("user_trackers")
+                        .select("data")
+                        .eq("user_id", user.id)
+                        .maybeSingle();
+                    if (error) throw error;
+
+                    if (row) {
+                        applyStateData(row.data);
+                        localStorage.removeItem(STORAGE_KEY);
+                    } else {
+                        resetState();
+                        const legacyData = localStorage.getItem(STORAGE_KEY);
+                        if (legacyData) applyStateData(JSON.parse(legacyData));
+                        const { error: insertError } = await supabaseClient
+                            .from("user_trackers")
+                            .upsert({ user_id: user.id, data: state }, { onConflict: "user_id" });
+                        if (insertError) throw insertError;
+                        localStorage.removeItem(STORAGE_KEY);
+                    }
+
+                    currentUser = user;
+                    $("#accountEmail").textContent = user.email || "";
+                    setSaveStatus("Saved");
+                    $("#authScreen").hidden = true;
+                    $("#trackerApp").hidden = false;
+                    render();
+                }
+
+                async function handleAuthSession(session) {
+                    const user = session && session.user;
+                    if (!user) {
+                        currentUser = null;
+                        resetState();
+                        $("#trackerApp").hidden = true;
+                        $("#authScreen").hidden = false;
+                        $("#accountEmail").textContent = "";
+                        $("#authForm").reset();
+                        $("#authForm").hidden = false;
+                        setAuthMode("login");
+                        setSaveStatus("Saved");
+                        return;
+                    }
+                    if (currentUser && currentUser.id === user.id && !$("#trackerApp").hidden) return;
+                    if (loadingUserId === user.id && loadingUserPromise) return loadingUserPromise;
+
+                    loadingUserId = user.id;
+                    $("#authForm").hidden = true;
+                    $("#authTitle").textContent = "Loading your tracker";
+                    $("#authIntro").textContent = "Syncing your cats and bowl history…";
+                    setAuthMessage("");
+                    loadingUserPromise = loadUserState(user).catch((error) => {
+                        currentUser = null;
+                        $("#authForm").hidden = false;
+                        $("#authTitle").textContent = "Could not load your tracker";
+                        $("#authIntro").textContent = "Check your connection and Supabase table permissions, then try again.";
+                        setAuthMessage(`Could not load your data: ${error.message}`);
+                    }).finally(() => {
+                        loadingUserId = null;
+                        loadingUserPromise = null;
+                    });
+                    return loadingUserPromise;
                 }
 
                 function getTargetMl() {
@@ -1269,7 +1651,7 @@
         editingCatId = null;
         $("#saveProfile").textContent = "Save";
       }
-      function finishActiveBowl() {
+      async function finishActiveBowl() {
         if (!state.activeBowl) return;
         const leftover = Number($("#leftoverAmount").value);
         const endDate = new Date($("#bowlEnd").value);
@@ -1281,18 +1663,18 @@
         const bowl = { ...state.activeBowl, leftoverMl: fromDisplay(leftover), endMs };
         state.bowls.push(bowl);
         state.activeBowl = null;
-        const saved = saveState();
+        const saved = await saveState();
         render();
         if (saved) showToast("Bowl finished and added to your history.");
       }
-      $("#startBowlForm").addEventListener("submit", (event) => {
+      $("#startBowlForm").addEventListener("submit", async(event) => {
         event.preventDefault();
         const amount = Number($("#pouredAmount").value);
         const startDate = new Date($("#bowlStart").value);
         if (!Number.isFinite(amount) || amount <= 0) { showToast("Enter an amount greater than zero.", true); return; }
         if (!$("#bowlStart").value || !Number.isFinite(startDate.getTime())) { showToast("Enter a valid start date and time.", true); return; }
         state.activeBowl = { id: crypto.randomUUID(), pouredMl: fromDisplay(amount), startMs: startDate.getTime() };
-        const saved = saveState();
+        const saved = await saveState();
         render();
         if (saved) showToast("Your bowl is now being tracked.");
       });
@@ -1301,7 +1683,7 @@
         $("#profileForm").classList.add("visible");
         $("#catName").focus();
       });
-      $("#profileForm").addEventListener("submit", (event) => {
+      $("#profileForm").addEventListener("submit", async(event) => {
         event.preventDefault();
         const name = $("#catName").value.trim();
         const weightLb = Number($("#catWeight").value);
@@ -1313,12 +1695,12 @@
         } else {
           state.cats.push({ id: crypto.randomUUID(), name, weightLb });
         }
-        const saved = saveState();
+        const saved = await saveState();
         resetProfileForm();
         render();
         if (saved) showToast(wasEditing ? "Cat profile updated." : "Cat added to your household.");
       });
-      $("#profilesList").addEventListener("click", (event) => {
+      $("#profilesList").addEventListener("click", async(event) => {
         const editButton = event.target.closest("[data-edit-cat]");
         const deleteButton = event.target.closest("[data-delete-cat]");
         if (editButton) {
@@ -1333,22 +1715,22 @@
           $("#catName").focus();
         } else if (deleteButton) {
           state.cats = state.cats.filter((item) => item.id !== deleteButton.dataset.deleteCat);
-          const saved = saveState();
+          const saved = await saveState();
           render();
           if (saved) showToast("Cat profile removed.");
         }
       });
-      $("#historyList").addEventListener("click", (event) => {
+      $("#historyList").addEventListener("click", async(event) => {
         const button = event.target.closest("[data-delete-bowl]");
         if (!button) return;
         state.bowls = state.bowls.filter((bowl) => bowl.id !== button.dataset.deleteBowl);
-        const saved = saveState();
+        const saved = await saveState();
         render();
         if (saved) showToast("Bowl removed from history.");
       });
-      $$(".unit-switch button").forEach((button) => button.addEventListener("click", () => {
+      $$(".unit-switch button").forEach((button) => button.addEventListener("click", async() => {
         state.unit = button.dataset.unit;
-        saveState();
+        await saveState();
         render();
       }));
       $$(".chart-tabs button").forEach((button) => button.addEventListener("click", () => {
@@ -1376,8 +1758,13 @@
         const control = event.target.closest("button, input, select, textarea, [role='tab']");
         if (control && !control.contains(event.relatedTarget) && !control.matches(":hover")) hideTooltip(control);
       });
-      loadState();
-      render();
+      $("#loginMode").addEventListener("click", () => setAuthMode("login"));
+      $("#signupMode").addEventListener("click", () => setAuthMode("signup"));
+      $("#authForm").addEventListener("submit", submitAuth);
+      $("#logoutButton").addEventListener("click", logOut);
+      setAuthMode("login");
+      installTooltips();
+      initializeAuth();
     })();
     </script>
 </body>
