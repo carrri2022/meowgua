@@ -1200,6 +1200,7 @@
                 let pushSubscription = null;
                 let pushRegistration = null;
                 let pushEnabled = false;
+                let pushLastSentLocalDate = null;
 
                 const $ = (selector) => document.querySelector(selector);
                 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -1448,8 +1449,21 @@
                     return save;
                 }
 
+                function isIosDevice() {
+                    return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+                        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+                }
+
+                function isHomeScreenApp() {
+                    return navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+                }
+
                 function pushAvailable() {
-                    return window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+                    return window.isSecureContext &&
+                        "serviceWorker" in navigator &&
+                        "PushManager" in window &&
+                        "Notification" in window &&
+                        (!isIosDevice() || isHomeScreenApp());
                 }
 
                 function updatePushUI() {
@@ -1461,12 +1475,20 @@
                     button.textContent = pushEnabled ? "Turn off on this device" : "Enable notifications";
                     button.dataset.tooltip = pushEnabled ? "Stop daily push notifications on this device" : "Allow daily push notifications on this device";
                     const status = $("#pushStatus");
-                    if (!supported) {
+                    if (isIosDevice() && !isHomeScreenApp()) {
+                        status.textContent = "On iPhone or iPad, open this site in Safari, use Share → Add to Home Screen, then launch it from its Home Screen icon to enable push.";
+                    } else if (!window.isSecureContext) {
                         status.textContent = "Push reminders require a secure HTTPS website. They cannot run from a file URL.";
+                    } else if (!supported) {
+                        status.textContent = "This browser does not support push notifications.";
                     } else if (!configured) {
                         status.textContent = "Push setup needs a VAPID public key configured in the app and matching server secrets.";
+                    } else if (Notification.permission === "denied") {
+                        status.textContent = "Notifications are blocked for this site in browser or device settings.";
                     } else if (pushEnabled) {
-                        status.textContent = `Daily push reminders are on for this device (${state.notifications.timeZone}).`;
+                        status.textContent = pushLastSentLocalDate
+                            ? `Subscription is active. Last successful push: ${pushLastSentLocalDate}.`
+                            : `Subscription is active; no push has been sent yet. Scheduled for ${state.notifications.time} (${state.notifications.timeZone}).`;
                     } else {
                         status.textContent = "Choose a time, then enable notifications on this device.";
                     }
@@ -1492,6 +1514,7 @@
                     pushRegistration = null;
                     pushSubscription = null;
                     pushEnabled = false;
+                    pushLastSentLocalDate = null;
                     if (!pushAvailable() || !currentUser) {
                         updatePushUI();
                         return;
@@ -1504,12 +1527,13 @@
                             error
                         } = await supabaseClient
                             .from("water_notification_subscriptions")
-                            .select("endpoint")
+                            .select("endpoint,last_sent_local_date")
                             .eq("user_id", currentUser.id)
                             .eq("endpoint", pushSubscription.endpoint)
                             .maybeSingle();
                         if (error) throw error;
                         pushEnabled = Boolean(data);
+                        pushLastSentLocalDate = data ? data.last_sent_local_date : null;
                     }
                     updatePushUI();
                 }
@@ -1558,6 +1582,7 @@
                                 });
                             if (error) throw error;
                             pushEnabled = true;
+                            pushLastSentLocalDate = null;
                         }
                         updatePushUI();
                         showToast(pushEnabled ? "Daily push reminders are enabled." : "Daily push reminders are off on this device.");

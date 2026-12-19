@@ -168,5 +168,8 @@ Deno.serve(async (request) => {
         }
     }
 
+    if (sent > 0 || failed > 0) {
+        console.log("Water reminder run:", { sent, skipped, failed });
+    }
     return Response.json({ sent, skipped, failed });
 });
