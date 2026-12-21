@@ -29,6 +29,14 @@ grant select, insert, update, delete
     on public.water_notification_subscriptions
     to authenticated;
 
+grant select, insert, update, delete
+    on public.water_notification_subscriptions
+    to service_role;
+
+grant select
+    on public.user_trackers
+    to service_role;
+
 create extension if not exists pg_cron with schema pg_catalog;
 
 select cron.unschedule(jobid)
