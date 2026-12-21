@@ -1,4 +1,4 @@
--- Reminder scheduling is handled by .github/workflows/send-water-reminders.yml.
+-- Schedule the Edge Function externally (for example, with cron-job.org).
 -- Re-running this SQL removes the previous Supabase cron job.
 
 create table if not exists public.water_notification_subscriptions (
